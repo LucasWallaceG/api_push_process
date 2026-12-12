@@ -390,9 +390,21 @@ print(r.status_code, r.json())</code></pre></div>
         <ul>
             <li><strong>AGUARDANDO / PROCESSANDO</strong> — estados intermediários, visíveis no painel.</li>
             <li><strong>SUCESSO</strong> — ação concluída no PJe.</li>
-            <li><strong>AVISO</strong> — concluída com ressalva (ex.: processo <em>já estava</em> cadastrado).</li>
+            <li><strong>AVISO</strong> — concluída com ressalva (ex.: processo <em>já estava</em> cadastrado), ou nada a fazer
+                porque o processo é de <em>outro ramo da Justiça</em> (ex.: TJPE <code>8.17</code>, TRF5 <code>4.05</code>).</li>
             <li><strong>ERRO</strong> — falhou; a <code>message</code> traz o motivo e o <code>screenshot</code> mostra a tela.</li>
         </ul>
+
+        <div class="note">
+            <strong>Validação antes do PJe.</strong> O número CNJ é conferido antes de abrir o navegador, e nesses casos
+            o retorno sai na hora, <strong>sem screenshot</strong>:
+            <ul>
+                <li>ramo diferente da Justiça do Trabalho (<code>J ≠ 5</code>) → <strong>AVISO</strong>;</li>
+                <li>número fora do padrão CNJ ou com dígito verificador inválido → <strong>ERRO</strong>;</li>
+                <li><code>tribunal</code> diferente do TR do número, ou TR <code>00</code> (TST) → <strong>ERRO</strong>.</li>
+            </ul>
+            O <code>tribunal</code> é comparado numericamente (<code>"5"</code> = <code>"05"</code>).
+        </div>
 
         <div class="note">
             Seu endpoint de retorno deve responder <strong>rápido</strong> (2xx). Se demorar mais que o

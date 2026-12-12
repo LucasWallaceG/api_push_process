@@ -9,6 +9,7 @@ from app.core.screenshots import capturar_screenshot
 from .Models.scripts_pje import *
 from .utils.pje_push_api import inativar_push_por_codigo, consultar_codigo_push
 from .utils.script_acessar_pje import preparar_ambiente
+from .utils.validacao_processo import validar_processo
 from .automation.pages.page_push_actions import AutomacaoPush, ProcessosScraper
 from .utils.script_salvar_log_return_csv import salvar_log_push_xlsx as save_log
 from .utils.utils_limpeza import liberar_memoria_e_limpar_temporarios as clean_files_memory
@@ -329,6 +330,23 @@ def start_automation(body):
             save_log(**kwargs)
         except Exception as e:
             print(f"⚠️ Falha ao salvar log local: {e}")
+
+    # 1.1 Valida o numero CNJ ANTES de abrir o navegador: processo de outro ramo
+    # da Justica (ex.: TJPE 8.17 chegando como "tribunal 17") ou com cadastro
+    # inconsistente e respondido na hora, com mensagem clara, sem tocar no PJe.
+    validacao = validar_processo(processo, data.get("tribunal"))
+    if not validacao["ok"]:
+        status_validacao = validacao["status"]
+        msg = validacao["mensagem"]
+        print(f"- [VALIDACAO] {status_validacao}: {msg}")
+        _salvar_log(
+            tribunal=f"TRT{data.get('tribunal')}",
+            numero_processo=processo,
+            resultado=status_validacao,
+            mensagem=msg,
+        )
+        _retornar(status_validacao, msg)
+        return {'data': data, 'status': status_validacao, 'msg': msg, 'screenshot': None}
 
     try:
         # 2. Limpeza de memória e temporários
